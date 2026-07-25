@@ -163,6 +163,14 @@ const toPercent = (v: unknown, fallback?: number): number | undefined => {
   return fallback;
 };
 
+// Accepts a value that may be a 0-1 fraction or 0-100 percent and returns a
+// 0-1 fraction for projection math.
+const toFraction = (v: unknown, fallback = 0): number => {
+  const n = toNum(v);
+  if (n == null) return fallback;
+  return n > 1 ? n / 100 : n;
+};
+
 const normalizeAssetList = (list: any): { label: string; value: number }[] | undefined => {
   if (!Array.isArray(list)) return undefined;
   return list.map((item) => ({
@@ -175,7 +183,7 @@ const normalizeAllocation = (list: any): { label: string; percent: number }[] | 
   if (!Array.isArray(list)) return undefined;
   return list.map((item) => ({
     label: item?.label ?? item?.type ?? item?.name ?? "—",
-    percent: toNum(item?.percent) ?? 0,
+    percent: toPercent(item?.percent ?? item?.percentage ?? item?.allocationPercent ?? item?.allocation ?? item?.value, 0) ?? 0,
   }));
 };
 
@@ -270,9 +278,9 @@ const normalizeReportData = (raw: any): ReportData => {
     clientAllocations: Array.isArray(d.clientAllocations)
       ? d.clientAllocations.map(function (row: any) {
         return {
-          label: row.label,
-          allocation: toNum(row.allocation) ?? toNum(row.allocationPercent) ?? 0,
-          expectedReturn: toNum(row.expectedReturn) ?? toNum(row.expectedReturnPercent) ?? 0,
+          label: row.label ?? row.type ?? row.name ?? "-",
+          allocation: toFraction(row.allocation ?? row.allocationPercent ?? row.percent ?? row.percentage),
+          expectedReturn: toFraction(row.expectedReturn ?? row.expectedReturnPercent ?? row.return ?? row.expectedAnnualReturn),
         };
       })
       : undefined,
@@ -1861,18 +1869,33 @@ export default function FinancialBlueprint() {
   useEffect(() => {
     try {
       const raw = localStorage.getItem("reportData");
+      const payloadRaw = localStorage.getItem("reportPayload");
+      let submittedPayload: any = {};
+      if (payloadRaw) {
+        try { submittedPayload = JSON.parse(payloadRaw); } catch { submittedPayload = {}; }
+      }
+      const submittedAllocations = Array.isArray(submittedPayload.clientAllocations) ? submittedPayload.clientAllocations : undefined;
+      const hasAllocationValues = (list: any): boolean => {
+        return Array.isArray(list) && list.some((row: any) => {
+          const allocation = toNum(row?.allocation ?? row?.allocationPercent ?? row?.percent ?? row?.percentage);
+          return allocation != null && allocation > 0;
+        });
+      };
       if (!raw) {
+        setReportData(normalizeReportData(submittedPayload));
         setIsReportReady(true);
         return;
       }
       let parsed: any;
       try { parsed = JSON.parse(raw); } catch {
+        setReportData(normalizeReportData(submittedPayload));
         setIsReportReady(true);
         return;
       }
 
       if (Array.isArray(parsed)) {
         const merged: any = {
+          ...submittedPayload,
           savingsRateScore: null,
           debtRatioScore: 0,
           investmentAllocScore: 0,
@@ -1893,9 +1916,16 @@ export default function FinancialBlueprint() {
             }
           });
         });
+        if (submittedAllocations && !hasAllocationValues(merged.clientAllocations)) {
+          merged.clientAllocations = submittedAllocations;
+        }
         setReportData(normalizeReportData(merged));
       } else {
-        setReportData(normalizeReportData(parsed));
+        const merged = { ...submittedPayload, ...parsed };
+        if (submittedAllocations && !hasAllocationValues(merged.clientAllocations)) {
+          merged.clientAllocations = submittedAllocations;
+        }
+        setReportData(normalizeReportData(merged));
       }
     } catch (e) {
       console.error("Failed to parse reportData from localStorage:", e);

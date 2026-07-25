@@ -33,7 +33,7 @@ var STEPS = [
   { id: "income", label: "Income Details" },
   { id: "plans", label: "Employer Plans" },
   { id: "iras", label: "IRAs & Savings" },
-  { id: "allocation", label: "Asset Allocation" },
+  { id: "allocation", label: "Historical Average Return" },
   { id: "goals", label: "Retirement Goals" },
   { id: "review", label: "Review & Generate" },
 ];
@@ -48,7 +48,7 @@ var ASSET_CLASSES = [
   { label: "Real Estate / REITs", historical: "7% - 10%" },
   { label: "Commodities", historical: "4% - 7%" },
   { label: "Cash / Cash Equivalents", historical: "1% - 3%" },
-  { label: "Alternatives", historical: "5% - 9%" },
+  { label: "Others", historical: "5% - 9%" },
 ];
 
 function Ico(props: any) {
@@ -519,7 +519,7 @@ function Plans(props: any) {
 
   return (
     <div>
-      <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 mb-2">Employer Retirement Plans</h1>
+      <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 mb-2">Employee Retirement Plans</h1>
       <p className="text-gray-500 text-sm leading-relaxed mb-6 max-w-lg">
         Workplace retirement accounts are often the foundation of financial security. Tell us about your current employer-sponsored plans.
       </p>
@@ -898,7 +898,7 @@ function IRAs(props: any) {
               </div>
             </div>
           </div>
-          <NavRow onPrev={props.onPrev} label="Next Step: Asset Allocation" />
+          <NavRow onPrev={props.onPrev} label="Next Step: Historical Average Return" />
         </form>
       </Card>
       <FootNote />
@@ -936,7 +936,7 @@ function AssetAllocation(props: any) {
 
   return (
     <div>
-      <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 mb-2">Asset Allocation</h1>
+      <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 mb-2">Historical Average Return</h1>
       <p className="text-gray-500 text-sm leading-relaxed mb-6 max-w-2xl">
         Enter the portfolio allocation and expected annual return for each asset class. These client-entered assumptions are sent to the report API and drive all projections.
       </p>
@@ -956,7 +956,7 @@ function AssetAllocation(props: any) {
             </div>
           </div>
           <div className="overflow-x-auto border border-gray-100 rounded-xl mb-5">
-            <table className="w-full min-w-[760px] text-sm">
+            <table className="w-full min-w-[680px] md:min-w-0 text-sm">
               <thead style={{ backgroundColor: NAVYLT }}>
                 <tr className="text-left text-xs font-bold tracking-widest uppercase" style={{ color: NAVY }}>
                   <th className="px-4 py-3">Asset Class</th>
@@ -1252,6 +1252,7 @@ function Review(props: any) {
       onSuccess: function (response: any) {
         console.log("Report generation successful:", response);
         var data = typeof response.data === "string" ? response.data : JSON.stringify(response.data);
+        localStorage.setItem("reportPayload", JSON.stringify(props.payload));
         localStorage.setItem("reportData", data);
         console.log(data);
         setReportReady(true);
@@ -1763,7 +1764,7 @@ export default function RetirementPlan() {
             <span className="mx-2">/</span>
             <span className="font-semibold text-gray-800">{currentLabel}</span>
           </div>
-          <div className="max-w-2xl mx-auto">
+          <div className={(currentStep === "allocation" ? "max-w-5xl" : "max-w-2xl") + " mx-auto"}>
             {renderStep()}
           </div>
         </div>
