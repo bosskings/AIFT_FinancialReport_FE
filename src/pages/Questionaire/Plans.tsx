@@ -49,7 +49,7 @@ const Plans = () => {
         </p>
 
         {/* Page Title */}
-        <h1 className="text-3xl font-extrabold text-gray-900 mb-2">Employer Retirement Plans</h1>
+        <h1 className="text-3xl font-extrabold text-gray-900 mb-2">Employee Retirement Plans</h1>
         <p className="text-gray-500 text-sm leading-relaxed mb-8 max-w-lg">
           Workplace retirement accounts are often the foundation of financial security. Tell us about your current employer-sponsored plans.
         </p>
